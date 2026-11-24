@@ -1,6 +1,6 @@
 // Display text. Pure functions; no DOM.
 import { isRunning, sideTotals, currentSide, lastSide } from './events.js';
-import { addDays } from './days.js';
+import { addDays, startOfDay } from './days.js';
 
 const MIN = 60000;
 
@@ -123,18 +123,31 @@ export function formatTime(ms) {
   return new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 }
 
-// <input type="datetime-local"> works in local wall-clock time, minute precision.
-const pad2 = (n) => String(n).padStart(2, '0');
-
-export function toLocalInput(ms) {
-  const d = new Date(ms);
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+// Time fields are a day choice plus an <input type="time">: a daily log has no
+// use for a month calendar. Yesterday and today are offered, plus the
+// event's own day when editing something older.
+export function dayChoices(ms, now) {
+  const today = startOfDay(now);
+  const yesterday = addDays(today, -1);
+  const own = startOfDay(ms);
+  const days = own < yesterday ? [own, yesterday, today] : [yesterday, today];
+  return days.map((day) => ({ day, label: formatDayLabel(day, today) }));
 }
 
-export function fromLocalInput(value) {
-  if (!value) return null;
-  const ms = new Date(value).getTime();
-  return Number.isFinite(ms) ? ms : null;
+// <input type="time"> works in local wall-clock time, minute precision.
+const pad2 = (n) => String(n).padStart(2, '0');
+
+export function toTimeInput(ms) {
+  const d = new Date(ms);
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+export function fromTimeInput(day, value) {
+  const m = /^(\d{2}):(\d{2})/.exec(value ?? '');
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
+  const d = new Date(day);
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  return d.getTime();
 }
 
 // Times more than a minute ahead of the phone's clock are a typo (often AM/PM).

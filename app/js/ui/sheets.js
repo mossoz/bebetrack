@@ -31,23 +31,43 @@ import {
   formatClock,
   formatDuration,
   formatTime,
-  toLocalInput,
-  fromLocalInput,
+  dayChoices,
+  toTimeInput,
+  fromTimeInput,
   isFutureTime,
 } from '../core/format.js';
+import { startOfDay } from '../core/days.js';
 
 const MIN = 60000;
 const SIDE_NAME = { L: 'Left', R: 'Right' };
-const FUTURE = 'That time is in the future.';
+const FUTURE = "That's later than now. For last night, pick Yesterday.";
+// "Fell asleep" a little while ago, for when the sleep is logged late.
+const ASLEEP_AGO = [5, 10, 15, 30];
 const DIAPER_KINDS = [
   ['wet', 'Wet'],
   ['solid', 'Solid'],
   ['both', 'Both'],
 ];
 
+// A time and a Yesterday / Today choice: no month calendar for a daily log.
 function timeField(label, ms) {
-  const input = h('input', { class: 'field', type: 'datetime-local', value: toLocalInput(ms), max: toLocalInput(Date.now()) });
-  return { el: h('label', { class: 'field-group' }, h('span', { class: 'label' }, label), input), input };
+  let day = startOfDay(ms);
+  const choices = dayChoices(ms, Date.now());
+  const input = h('input', { class: 'field', type: 'time', value: toTimeInput(ms), 'aria-label': label });
+  const buttons = choices.map((c) =>
+    h('button', {
+      class: 'segment',
+      type: 'button',
+      'aria-pressed': String(c.day === day),
+      onclick: () => {
+        day = c.day;
+        buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(choices[i].day === day)));
+      },
+    }, c.label),
+  );
+  const days = h('div', { class: `segmented days${choices.length > 2 ? ' three' : ''}`, role: 'group', 'aria-label': `${label}: day` }, buttons);
+  const el = h('div', { class: 'field-group' }, h('span', { class: 'label' }, label), h('div', { class: 'when' }, input, days));
+  return { el, value: () => fromTimeInput(day, input.value) };
 }
 
 function minutesField(label, initial) {
@@ -199,7 +219,7 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
     const time = timeField('Time', event.start);
     const error = h('p', { class: 'error', role: 'alert' });
     const submit = async () => {
-      const at = fromLocalInput(time.input.value) ?? event.start;
+      const at = time.value() ?? event.start;
       if (isFutureTime(at)) {
         error.textContent = FUTURE;
         return;
@@ -262,7 +282,7 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
         return;
       }
       const ml = !changed ? startMl : unit === 'oz' ? ozToMl(amount) : amount;
-      const at = fromLocalInput(time.input.value);
+      const at = time.value();
       if (at === null) {
         error.textContent = 'Pick a time.';
         return;
@@ -454,7 +474,7 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
       : h('div', { class: 'field-group' }, h('span', { class: 'label' }, 'Started on'), h('div', { class: 'segmented' }, firstButtons));
 
     const submit = async () => {
-      const at = fromLocalInput(start.input.value);
+      const at = start.value();
       if (at === null) {
         error.textContent = 'Pick a start time.';
         return;
@@ -487,16 +507,23 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
   // ---------- Sleep ----------
 
   function sleepNew() {
+    const begin = async (minutesAgo) => {
+      const { saved } = await save(startSleep(Date.now() - minutesAgo * MIN), 'Started');
+      sleepRunning(saved.id);
+    };
     mount(
       'Sleep',
-      h('button', {
-        class: 'choice wide type-sleep',
-        type: 'button',
-        onclick: async () => {
-          const { saved } = await save(startSleep(Date.now()), 'Started');
-          sleepRunning(saved.id);
-        },
-      }, 'Fell asleep now'),
+      h('button', { class: 'choice wide type-sleep', type: 'button', onclick: () => begin(0) }, 'Fell asleep now'),
+      h(
+        'div',
+        { class: 'field-group' },
+        h('span', { class: 'label' }, 'Fell asleep earlier, still asleep'),
+        h(
+          'div',
+          { class: 'chips' },
+          ASLEEP_AGO.map((m) => h('button', { class: 'chip type-sleep', type: 'button', onclick: () => begin(m) }, `${m}m ago`)),
+        ),
+      ),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => sleepForm() }, 'Add past sleep'),
     );
   }
@@ -529,8 +556,8 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
     const end = timeField('Woke up', event?.end ?? now);
     const error = h('p', { class: 'error', role: 'alert' });
     const submit = async () => {
-      const a = fromLocalInput(start.input.value);
-      const b = fromLocalInput(end.input.value);
+      const a = start.value();
+      const b = end.value();
       if (a === null || b === null || b <= a) {
         error.textContent = 'Waking up has to be after falling asleep.';
         return;

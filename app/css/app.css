@@ -763,6 +763,10 @@ dialog#sheet::backdrop {
   font-weight: 600;
 }
 
+.chip.type-sleep {
+  color: var(--sleep);
+}
+
 .remind-readout {
   display: flex;
   flex-direction: column;
@@ -808,9 +812,34 @@ dialog#sheet::backdrop {
   text-align: center;
 }
 
-input[type='datetime-local'].field {
+/* Time on the left, Yesterday / Today beside it; wraps when there are three days. */
+.when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+input[type='time'].field {
+  flex: 1 1 140px;
+  width: auto;
   min-width: 0;
+  padding: 12px;
   appearance: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.segmented.days {
+  flex: 1 0 auto;
+  grid-template-columns: repeat(2, auto);
+}
+
+.segmented.days.three {
+  grid-template-columns: repeat(3, auto);
+}
+
+.segmented.days .segment {
+  padding: 0 12px;
+  font-size: 16px;
 }
 
 .segmented {

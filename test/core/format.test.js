@@ -16,8 +16,9 @@ import {
   formatReminder,
   formatTime,
   formatDayLabel,
-  toLocalInput,
-  fromLocalInput,
+  dayChoices,
+  toTimeInput,
+  fromTimeInput,
   isFutureTime,
 } from '../../app/js/core/format.js';
 import {
@@ -133,12 +134,42 @@ test('formatDayLabel', () => {
   assert.notEqual(older, 'Yesterday');
 });
 
-test('datetime-local helpers use local time', () => {
-  const ms = new Date(2026, 10, 15, 3, 5).getTime();
-  assert.equal(toLocalInput(ms), '2026-11-15T03:05');
-  assert.equal(fromLocalInput('2026-11-15T03:05'), ms);
-  assert.equal(fromLocalInput(''), null);
-  assert.equal(fromLocalInput('nonsense'), null);
+test('time fields offer yesterday and today, not a calendar', () => {
+  const now = new Date(2026, 10, 15, 3, 5).getTime();
+  const today = startOfDay(now);
+  const expected = [
+    { day: addDays(today, -1), label: 'Yesterday' },
+    { day: today, label: 'Today' },
+  ];
+  assert.deepEqual(dayChoices(now - 20 * 60000, now), expected);
+  assert.deepEqual(dayChoices(new Date(2026, 10, 14, 22, 30).getTime(), now), expected);
+});
+
+test('editing an older event also offers its own day', () => {
+  const now = new Date(2026, 10, 15, 3, 5).getTime();
+  const today = startOfDay(now);
+  const old = new Date(2026, 10, 12, 21, 30).getTime();
+  const choices = dayChoices(old, now);
+  assert.deepEqual(choices[0], { day: startOfDay(old), label: formatDayLabel(startOfDay(old), today) });
+  assert.deepEqual(choices.slice(1).map((c) => c.label), ['Yesterday', 'Today']);
+});
+
+test('time input helpers use local wall-clock time', () => {
+  const ms = new Date(2026, 10, 15, 3, 5, 42).getTime();
+  const day = startOfDay(ms);
+  assert.equal(toTimeInput(ms), '03:05');
+  assert.equal(toTimeInput(new Date(2026, 10, 15, 23, 59).getTime()), '23:59');
+  assert.equal(fromTimeInput(day, '03:05'), new Date(2026, 10, 15, 3, 5).getTime());
+  assert.equal(fromTimeInput(day, '22:40'), new Date(2026, 10, 15, 22, 40).getTime());
+  assert.equal(fromTimeInput(day, ''), null);
+  assert.equal(fromTimeInput(day, '25:00'), null);
+  assert.equal(fromTimeInput(day, 'nonsense'), null);
+});
+
+test('fromTimeInput is right on the day the clocks go back', () => {
+  const day = startOfDay(new Date(2026, 10, 1, 12).getTime()); // US clocks go back Nov 1, 2026
+  assert.equal(fromTimeInput(day, '03:00'), new Date(2026, 10, 1, 3, 0).getTime());
+  assert.equal(fromTimeInput(day, '23:00'), new Date(2026, 10, 1, 23, 0).getTime());
 });
 
 test('isFutureTime allows a minute of clock slack', () => {
