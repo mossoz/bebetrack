@@ -17,6 +17,7 @@ import {
   formatTime,
   formatDayLabel,
   dayChoices,
+  agoChoices,
   toTimeInput,
   fromTimeInput,
   isFutureTime,
@@ -152,6 +153,22 @@ test('editing an older event also offers its own day', () => {
   const choices = dayChoices(old, now);
   assert.deepEqual(choices[0], { day: startOfDay(old), label: formatDayLabel(startOfDay(old), today) });
   assert.deepEqual(choices.slice(1).map((c) => c.label), ['Yesterday', 'Today']);
+});
+
+test('minutes-ago choices for logging something a little late', () => {
+  const now = new Date(2026, 10, 28, 3, 0).getTime();
+  const choices = agoChoices(now);
+  assert.deepEqual(choices.map((c) => c.label), ['5m ago', '10m ago', '15m ago', '30m ago']);
+  assert.deepEqual(choices.map((c) => c.short), ['5m', '10m', '15m', '30m']);
+  assert.deepEqual(choices.map((c) => c.at), [5, 10, 15, 30].map((m) => now - m * 60000));
+  assert.ok(choices.every((c) => c.ok));
+});
+
+test('woke-up choices before the sleep began are not offered', () => {
+  const now = new Date(2026, 10, 28, 3, 0).getTime();
+  const fellAsleep = now - 12 * 60000;
+  assert.deepEqual(agoChoices(now, fellAsleep).map((c) => c.ok), [true, true, false, false]);
+  assert.deepEqual(agoChoices(now, now - 10 * 60000).map((c) => c.ok), [true, false, false, false]);
 });
 
 test('time input helpers use local wall-clock time', () => {

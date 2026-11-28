@@ -767,6 +767,10 @@ dialog#sheet::backdrop {
   color: var(--sleep);
 }
 
+.chip:disabled {
+  opacity: 0.35;
+}
+
 .remind-readout {
   display: flex;
   flex-direction: column;
@@ -831,6 +835,15 @@ input[type='time'].field {
 .segmented.days {
   flex: 1 0 auto;
   grid-template-columns: repeat(2, auto);
+}
+
+.segmented.ago {
+  grid-template-columns: repeat(5, 1fr);
+}
+
+.segmented.ago .segment {
+  padding: 0;
+  font-size: 16px;
 }
 
 .segmented.days.three {

@@ -32,6 +32,7 @@ import {
   formatDuration,
   formatTime,
   dayChoices,
+  agoChoices,
   toTimeInput,
   fromTimeInput,
   isFutureTime,
@@ -41,8 +42,6 @@ import { startOfDay } from '../core/days.js';
 const MIN = 60000;
 const SIDE_NAME = { L: 'Left', R: 'Right' };
 const FUTURE = "That's later than now. For last night, pick Yesterday.";
-// "Fell asleep" a little while ago, for when the sleep is logged late.
-const ASLEEP_AGO = [5, 10, 15, 30];
 const DIAPER_KINDS = [
   ['wet', 'Wet'],
   ['solid', 'Solid'],
@@ -50,10 +49,12 @@ const DIAPER_KINDS = [
 ];
 
 // A time and a Yesterday / Today choice: no month calendar for a daily log.
-function timeField(label, ms) {
+// `onEdit` runs when the time or day is changed by hand.
+function timeField(label, ms, onEdit = () => {}) {
   let day = startOfDay(ms);
   const choices = dayChoices(ms, Date.now());
-  const input = h('input', { class: 'field', type: 'time', value: toTimeInput(ms), 'aria-label': label });
+  const input = h('input', { class: 'field', type: 'time', value: toTimeInput(ms), 'aria-label': label, oninput: () => onEdit() });
+  const press = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(choices[i].day === day)));
   const buttons = choices.map((c) =>
     h('button', {
       class: 'segment',
@@ -61,13 +62,52 @@ function timeField(label, ms) {
       'aria-pressed': String(c.day === day),
       onclick: () => {
         day = c.day;
-        buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(choices[i].day === day)));
+        press();
+        onEdit();
       },
     }, c.label),
   );
   const days = h('div', { class: `segmented days${choices.length > 2 ? ' three' : ''}`, role: 'group', 'aria-label': `${label}: day` }, buttons);
   const el = h('div', { class: 'field-group' }, h('span', { class: 'label' }, label), h('div', { class: 'when' }, input, days));
-  return { el, value: () => fromTimeInput(day, input.value) };
+  const set = (at) => {
+    day = startOfDay(at);
+    input.value = toTimeInput(at);
+    press();
+  };
+  return { el, value: () => fromTimeInput(day, input.value), set };
+}
+
+// Now / 5m / 10m / 15m / 30m ago, for a new entry logged a little late.
+// `onPick` gets the minutes (0 for now); `clear()` unselects all of them.
+function agoPicker(onPick) {
+  const options = [{ minutes: 0, short: 'Now' }, ...agoChoices(0)];
+  let picked = 0;
+  const press = () => buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(options[i].minutes === picked)));
+  const buttons = options.map((o) =>
+    h('button', {
+      class: 'segment',
+      type: 'button',
+      'aria-pressed': String(o.minutes === picked),
+      onclick: () => {
+        picked = o.minutes;
+        press();
+        onPick(picked);
+      },
+    }, o.short),
+  );
+  const el = h(
+    'div',
+    { class: 'field-group' },
+    h('span', { class: 'label' }, 'How long ago'),
+    h('div', { class: 'segmented ago', role: 'group', 'aria-label': 'How long ago' }, buttons),
+  );
+  return {
+    el,
+    clear: () => {
+      picked = null;
+      press();
+    },
+  };
 }
 
 function minutesField(label, initial) {
@@ -184,8 +224,13 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
   // ---------- Diaper ----------
 
   function diaperNew() {
+    let minutesAgo = 0;
+    const ago = agoPicker((m) => {
+      minutesAgo = m;
+    });
     mount(
       'Diaper',
+      ago.el,
       h(
         'div',
         { class: 'choices three' },
@@ -195,7 +240,7 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
             type: 'button',
             onclick: async () => {
               close();
-              await save(makeDiaper(kind, Date.now()));
+              await save(makeDiaper(kind, Date.now() - minutesAgo * MIN));
             },
           }, label),
         ),
@@ -274,7 +319,8 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
       error.textContent = '';
     };
 
-    const time = timeField('Time', event?.start ?? Date.now());
+    const time = timeField('Time', event?.start ?? Date.now(), () => ago?.clear());
+    const ago = event ? null : agoPicker((m) => time.set(Date.now() - m * MIN));
     const submit = async () => {
       if (amount === null) {
         error.textContent = `Enter an amount, like ${unit === 'oz' ? '2.5' : '30.5'}.`;
@@ -309,6 +355,7 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
         { class: 'chips' },
         QUICK_AMOUNTS[unit].map((q) => h('button', { class: 'chip', type: 'button', onclick: () => set(q) }, `${q} ${unit}`)),
       ),
+      ago?.el,
       time.el,
       error,
       ...formButtons(submit, event),
@@ -521,7 +568,7 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
         h(
           'div',
           { class: 'chips' },
-          ASLEEP_AGO.map((m) => h('button', { class: 'chip type-sleep', type: 'button', onclick: () => begin(m) }, `${m}m ago`)),
+          agoChoices(0).map((c) => h('button', { class: 'chip type-sleep', type: 'button', onclick: () => begin(c.minutes) }, c.label)),
         ),
       ),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => sleepForm() }, 'Add past sleep'),
@@ -540,14 +587,38 @@ export function createSheets({ dialog, store, session, toast, onUnitChange }) {
         if (ev && isRunning(ev)) await save(stopSleep(ev, Date.now()));
       },
     }, 'Woke up');
+    // Woke up a little while ago; times before falling asleep are greyed out.
+    const earlier = agoChoices(0).map((c) =>
+      h('button', {
+        class: 'chip type-sleep',
+        type: 'button',
+        onclick: async () => {
+          const ev = store.get(id);
+          const at = Date.now() - c.minutes * MIN;
+          if (!ev || !isRunning(ev) || at <= ev.start) return;
+          close();
+          await save(stopSleep(ev, at));
+        },
+      }, c.label),
+    );
     const update = () => {
       const ev = store.get(id);
       if (!ev || !isRunning(ev)) return false;
+      const now = Date.now();
       since.textContent = `Asleep since ${formatTime(ev.start)}`;
-      clock.textContent = formatClock(Date.now() - ev.start);
+      clock.textContent = formatClock(now - ev.start);
+      agoChoices(now, ev.start).forEach((c, i) => {
+        earlier[i].disabled = !c.ok;
+      });
       return true;
     };
-    mountLive('Sleeping', [since, clock, woke], update);
+    const earlierGroup = h(
+      'div',
+      { class: 'field-group' },
+      h('span', { class: 'label' }, 'Woke up earlier'),
+      h('div', { class: 'chips' }, earlier),
+    );
+    mountLive('Sleeping', [since, clock, woke, earlierGroup], update);
   }
 
   function sleepForm(event) {

@@ -134,6 +134,15 @@ export function dayChoices(ms, now) {
   return days.map((day) => ({ day, label: formatDayLabel(day, today) }));
 }
 
+// "5m ago" to "30m ago", for logging something a little late. `ok` is false
+// for times not after `after` (a wake-up can't come before falling asleep).
+export function agoChoices(now, after = -Infinity) {
+  return [5, 10, 15, 30].map((minutes) => {
+    const at = now - minutes * MIN;
+    return { minutes, at, short: `${minutes}m`, label: `${minutes}m ago`, ok: at > after };
+  });
+}
+
 // <input type="time"> works in local wall-clock time, minute precision.
 const pad2 = (n) => String(n).padStart(2, '0');
 
