@@ -1,6 +1,8 @@
-// Units, the passphrase (to set up a new phone), and leaving this phone.
+// Units, the passphrase (to set up another phone), feedback, and leaving this phone.
 import { h } from './dom.js';
 import { BUILD } from '../version.js';
+
+const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfmF6kDPjhSAamOknpsTA4qQyrLk7OxllKZQt8b8Q_nOykATg/viewform';
 
 export function settingsSheet({ session, onUnitChange, close }) {
   const unitButtons = ['ml', 'oz'].map((unit) =>
@@ -26,7 +28,7 @@ export function settingsSheet({ session, onUnitChange, close }) {
   const leave = h('button', { class: 'btn danger', type: 'button' }, 'Leave on this phone');
   leave.addEventListener('click', () => {
     const ok = window.confirm(
-      'This phone will forget the passphrase. Your history stays on the other phone and in storage.',
+      "This phone will forget the passphrase. The log isn't deleted: anyone with the passphrase can still open it.",
     );
     if (!ok) return;
     session.clear();
@@ -38,9 +40,14 @@ export function settingsSheet({ session, onUnitChange, close }) {
     h('div', { class: 'field-group' }, h('span', { class: 'label' }, 'Bottle amounts'), h('div', { class: 'segmented' }, unitButtons)),
     h('div', { class: 'field-group' },
       h('span', { class: 'label' }, 'Passphrase'),
-      h('p', { class: 'muted' }, 'Type it on a new phone to join.'),
+      h('p', { class: 'muted' }, 'Type it on another phone to join this log.'),
       phrase,
       reveal,
+    ),
+    h('div', { class: 'field-group' },
+      h('span', { class: 'label' }, 'Feedback'),
+      h('p', { class: 'muted' }, 'An idea, or something not working? It takes a minute.'),
+      h('a', { class: 'btn', href: FEEDBACK_URL, target: '_blank', rel: 'noopener' }, 'Send feedback'),
     ),
     leave,
     h('p', { class: 'version' }, `Version ${BUILD.startsWith('__') ? 'dev' : BUILD}`),

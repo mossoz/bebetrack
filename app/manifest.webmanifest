@@ -1,7 +1,7 @@
 {
   "name": "Bebetrack",
   "short_name": "Bebetrack",
-  "description": "A private baby log shared between two phones.",
+  "description": "A private baby log you can share between phones.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

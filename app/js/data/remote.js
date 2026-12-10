@@ -54,9 +54,11 @@ export async function checkSpace(db, spaceId) {
   }
 }
 
-export async function claimSpace(db, spaceId, spaceHash) {
+// Start a new log for this passphrase. Starting again with the same words
+// (say, after a timeout) finds the log already there and simply joins it.
+export async function claimSpace(db, spaceId) {
   try {
-    await setDoc(doc(db, 'meta', 'claim'), { h: spaceHash });
+    await setDoc(doc(db, 'spaces', spaceId), { at: serverTimestamp() });
   } catch (e) {
     if (e.code !== 'permission-denied') throw e;
     if (await checkSpace(db, spaceId)) return 'joined';

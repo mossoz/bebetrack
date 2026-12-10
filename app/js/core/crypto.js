@@ -1,6 +1,6 @@
 // End-to-end encryption for Bebetrack.
 //
-// Both phones turn the shared passphrase into the same two secrets: an AES-GCM
+// Every phone turns the shared passphrase into the same two secrets: an AES-GCM
 // key that encrypts every event, and the ID of the shared storage space. The
 // passphrase itself never leaves the phone.
 //
@@ -61,7 +61,7 @@ export async function deriveSecrets(passphrase, { iterations = PBKDF2_ITERATIONS
   );
   const keyB64 = toBase64(bits.slice(0, 32));
   const spaceId = toBase64Url(bits.slice(32, 64));
-  // The claim record stores this hash. Firestore rules compute
+  // The first family's project-wide claim stores this hash. Firestore rules compute
   // hashing.sha256(spaceId).toBase64(), which is base64url *with* padding.
   const digest = await crypto.subtle.digest('SHA-256', utf8.encode(spaceId));
   const spaceHash = toBase64(new Uint8Array(digest)).replace(/\+/g, '-').replace(/\//g, '_');

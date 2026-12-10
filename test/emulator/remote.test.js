@@ -12,9 +12,7 @@ import {
 } from '../../app/js/data/remote.js';
 
 const SPACE = '0Syggp5DidotV1Je4Y7WkyFn9lxU375je2LC-F8KpMg';
-const HASH = 'J52J0JZynZEbn-OojmGAIjU_ed7luTAKhIlmLeASMLE=';
 const OTHER = 'N3kRFNK-jogeuGy7LQ00EJ84JYOeYvBLvpsuCRD5rpo';
-const OTHER_HASH = 'oO7Ac7B9fGRu2gfJiHDiHMezU8GocjaMufNzVtZsWUQ=';
 const CONFIG = { projectId: 'demo-bebetrack', apiKey: 'demo', appId: 'demo' };
 const EMULATOR = { host: '127.0.0.1', port: 8080 };
 
@@ -55,23 +53,30 @@ afterEach(async () => {
   open = [];
 });
 
-test('claim then join', async () => {
+test('start then join', async () => {
   const A = client();
   const B = client();
-  assert.equal(await claimSpace(A, SPACE, HASH), 'claimed');
-  assert.equal(await claimSpace(B, SPACE, HASH), 'joined');
-  await assert.rejects(claimSpace(B, OTHER, OTHER_HASH), /space-taken/);
+  assert.equal(await claimSpace(A, SPACE), 'claimed');
+  // Starting again with the same words (say, after a timeout) just joins.
+  assert.equal(await claimSpace(B, SPACE), 'joined');
 });
 
-test('a claim the rules do not accept fails loudly', async () => {
+test('another family starts its own log', async () => {
   const A = client();
-  // The hash belongs to a different space, so the rules will never let this space be read.
-  await assert.rejects(claimSpace(A, SPACE, OTHER_HASH), /claim-mismatch/);
+  const B = client();
+  await claimSpace(A, SPACE);
+  assert.equal(await claimSpace(B, OTHER), 'claimed');
+  assert.equal(await checkSpace(A, OTHER), true);
+});
+
+test('a log the rules refuse fails loudly', async () => {
+  const A = client();
+  await assert.rejects(claimSpace(A, 'not-a-space-id'), /space-taken/);
 });
 
 test('checkSpace', async () => {
   const A = client();
-  await claimSpace(A, SPACE, HASH);
+  await claimSpace(A, SPACE);
   assert.equal(await checkSpace(A, SPACE), true);
   assert.equal(await checkSpace(A, OTHER), false);
 });
@@ -79,7 +84,7 @@ test('checkSpace', async () => {
 test('write on A arrives on B', async () => {
   const A = client();
   const B = client();
-  await claimSpace(A, SPACE, HASH);
+  await claimSpace(A, SPACE);
   const r1 = record();
   await writeRecord(A, SPACE, r1);
   const batch = await nextBatch(B, 0);
@@ -94,7 +99,7 @@ test('write on A arrives on B', async () => {
 test('incremental sync', async () => {
   const A = client();
   const B = client();
-  await claimSpace(A, SPACE, HASH);
+  await claimSpace(A, SPACE);
   const r1 = record();
   const r2 = record();
   await writeRecord(A, SPACE, r1);
@@ -114,7 +119,7 @@ test('incremental sync', async () => {
 test('offline write is cached and syncs later', async () => {
   const A = client();
   const B = client();
-  await claimSpace(A, SPACE, HASH);
+  await claimSpace(A, SPACE);
   await disableNetwork(A);
   const r4 = record();
   writeRecord(A, SPACE, r4); // not awaited: it resolves only once the server has it
@@ -131,7 +136,7 @@ test('offline write is cached and syncs later', async () => {
 test('listen marks server-synced snapshots and reports the newest write time', async () => {
   const A = client();
   const B = client();
-  await claimSpace(A, SPACE, HASH);
+  await claimSpace(A, SPACE);
   const r1 = record();
   await writeRecord(A, SPACE, r1);
   const meta = await new Promise((resolve, reject) => {

@@ -1,18 +1,17 @@
-// First open: start a new shared log, or join one with the passphrase.
+// First open: start a new log, or join one with its passphrase.
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
 import { deriveSecrets, normalizePassphrase } from '../core/crypto.js';
-import { generatePassphrase, isStrongEnough, MIN_LENGTH } from '../core/passphrase.js';
+import { generatePassphrase } from '../core/passphrase.js';
 import { claimSpace, checkSpace } from '../data/remote.js';
 
 const TIMEOUT_MS = 15000;
 
 const MESSAGES = {
-  taken: 'This Bebetrack is already set up with a different passphrase. Use Join, or see the README to start over.',
-  mismatch_claim: "Setup couldn't be confirmed by the server. See \"Starting over\" in the README, then try again.",
-  mismatch: "That passphrase doesn't match. Check the words and try again.",
+  taken: "Couldn't start a new log. Go back, tap Start new and try again.",
+  mismatch_claim: "The server didn't confirm the new log. Try again in a moment.",
+  mismatch: 'No log uses that passphrase. Check the words and try again.',
   offline: "Couldn't reach the server. Setup needs a connection.",
-  weak: `Use at least ${MIN_LENGTH} characters.`,
 };
 
 function withTimeout(promise) {
@@ -72,7 +71,7 @@ export function renderSetup(root, { db, onReady }) {
   function welcome() {
     show(
       brand(),
-      h('p', { class: 'lede' }, 'One baby log, shared by both your phones. Only the two of you can read it.'),
+      h('p', { class: 'lede' }, 'A private baby log you can share between phones. Only people with your passphrase can read it.'),
       h('div', { class: 'stack' },
         h('button', { class: 'btn primary', onclick: startNew }, 'Start new'),
         h('button', { class: 'btn', onclick: join }, 'Join with a passphrase'),
@@ -80,61 +79,34 @@ export function renderSetup(root, { db, onReady }) {
     );
   }
 
+  // Always generated words: with many families on one server, a homemade
+  // phrase could match someone else's and open their log.
   function startNew() {
     let words = generatePassphrase();
-    let custom = false;
     const phrase = h('p', { class: 'passphrase', 'aria-live': 'polite' }, words);
-    const own = h('input', {
-      class: 'field',
-      type: 'text',
-      autocapitalize: 'none',
-      autocomplete: 'off',
-      autocorrect: 'off',
-      spellcheck: 'false',
-      placeholder: 'Your own passphrase',
-      'aria-label': 'Your own passphrase',
-      hidden: true,
-    });
     const error = h('p', { class: 'error', role: 'alert' });
     const go = h('button', { class: 'btn primary' }, 'I saved it, start');
     const shuffle = h('button', { class: 'btn ghost' }, 'New words');
-    const toggle = h('button', { class: 'link' }, 'Use my own instead');
 
     shuffle.addEventListener('click', () => {
       words = generatePassphrase();
       phrase.textContent = words;
     });
-    toggle.addEventListener('click', () => {
-      custom = !custom;
-      own.hidden = !custom;
-      phrase.hidden = custom;
-      shuffle.hidden = custom;
-      toggle.textContent = custom ? 'Suggest words instead' : 'Use my own instead';
-      if (custom) own.focus();
-    });
     go.addEventListener('click', () => {
-      const chosen = custom ? own.value : words;
-      if (custom && !isStrongEnough(chosen)) {
-        error.textContent = MESSAGES.weak;
-        return;
-      }
-      // After the first try the words are fixed: a claim that timed out may
+      // After the first try the words are fixed: a start that timed out may
       // still reach the server, and it must match what's on screen.
       shuffle.hidden = true;
-      toggle.hidden = true;
-      own.readOnly = true;
-      unlock(chosen, go, error, 'start');
+      unlock(words, go, error, 'start');
     });
 
     show(
       brand(),
       h('h2', null, 'Your passphrase'),
-      h('p', { class: 'muted' }, 'Both phones use it to unlock the log. Type it on the other phone to join.'),
+      h('p', { class: 'muted' }, 'Anyone who helps look after the baby can join with these words on their own phone.'),
       phrase,
-      own,
-      h('div', { class: 'row' }, shuffle, toggle),
+      shuffle,
       h('p', { class: 'warning' },
-        "If you both lose this passphrase, your history can't be recovered. Write it down somewhere safe.",
+        "Nobody can reset this passphrase. If every phone loses it, the history is gone. Write it down somewhere safe.",
       ),
       error,
       h('div', { class: 'stack' }, go, h('button', { class: 'btn ghost', onclick: welcome }, 'Back')),
@@ -149,7 +121,7 @@ export function renderSetup(root, { db, onReady }) {
       autocomplete: 'off',
       autocorrect: 'off',
       spellcheck: 'false',
-      placeholder: 'five words from the other phone',
+      placeholder: 'the five words',
       'aria-label': 'Passphrase',
     });
     const error = h('p', { class: 'error', role: 'alert' });
@@ -164,7 +136,7 @@ export function renderSetup(root, { db, onReady }) {
     show(
       brand(),
       h('h2', null, 'Join'),
-      h('p', { class: 'muted' }, 'Type the passphrase shown on the other phone.'),
+      h('p', { class: 'muted' }, "Type the passphrase from a phone that's already set up. Settings shows it there."),
       input,
       error,
       h('div', { class: 'stack' }, go, h('button', { class: 'btn ghost', onclick: welcome }, 'Back')),

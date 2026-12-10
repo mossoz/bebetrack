@@ -18,7 +18,6 @@ import { deriveSecrets } from '../../app/js/core/crypto.js';
 import { makeDiaper } from '../../app/js/core/events.js';
 
 const SPACE = '0Syggp5DidotV1Je4Y7WkyFn9lxU375je2LC-F8KpMg';
-const HASH = 'J52J0JZynZEbn-OojmGAIjU_ed7luTAKhIlmLeASMLE=';
 const CONFIG = { projectId: 'demo-bebetrack', apiKey: 'demo', appId: 'demo' };
 const EMULATOR = { host: '127.0.0.1', port: 8080 };
 const { key } = await deriveSecrets('acid acorn acre', { iterations: 1000 });
@@ -77,7 +76,7 @@ test("reconnecting never skips the other phone's entries", async () => {
     });
     const A = client();
     const B = client();
-    await claimSpace(B, SPACE, HASH);
+    await claimSpace(B, SPACE);
     const seen = new Set();
     const store = { ingest: async (records) => records.forEach((r) => seen.add(r.id)) };
     const first = crypto.randomUUID();
@@ -116,7 +115,7 @@ test("reconnecting never skips the other phone's entries", async () => {
 test('concurrent edits converge on the newer one', async () => {
   const dbA = client();
   const dbB = client();
-  await claimSpace(dbA, SPACE, HASH);
+  await claimSpace(dbA, SPACE);
   let tA = 0;
   let tB = 0;
   const A = new EventStore({ key, write: (r) => writeRecord(dbA, SPACE, r), now: () => tA });

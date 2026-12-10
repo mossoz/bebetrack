@@ -98,6 +98,11 @@ button {
   font-weight: 600;
 }
 
+a.btn {
+  color: var(--text);
+  text-decoration: none;
+}
+
 .btn:active {
   background: var(--surface-3);
 }
@@ -125,17 +130,6 @@ button {
   background: transparent;
 }
 
-.link {
-  min-height: 44px;
-  padding: 8px 4px;
-  border: 0;
-  background: none;
-  color: var(--accent);
-  font-size: 16px;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .field {
   width: 100%;
   min-height: var(--tap);
@@ -147,8 +141,7 @@ button {
 }
 
 .field:focus,
-.btn:focus-visible,
-.link:focus-visible {
+.btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
