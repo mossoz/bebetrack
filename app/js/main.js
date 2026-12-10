@@ -9,7 +9,9 @@ import { renderHome } from './ui/home.js';
 import { createSheets } from './ui/sheets.js';
 import { createToast } from './ui/toast.js';
 import { unlockChime } from './ui/chime.js';
+import { initInstall } from './ui/install.js';
 
+initInstall();
 const root = document.getElementById('app');
 const session = createSession();
 

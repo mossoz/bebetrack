@@ -1,6 +1,7 @@
 // First open: start a new log, or join one with its passphrase.
 import { h, clear } from './dom.js';
 import { icon } from './icons.js';
+import { installNudge } from './install.js';
 import { deriveSecrets, normalizePassphrase } from '../core/crypto.js';
 import { generatePassphrase } from '../core/passphrase.js';
 import { claimSpace, checkSpace } from '../data/remote.js';
@@ -72,6 +73,7 @@ export function renderSetup(root, { db, onReady }) {
     show(
       brand(),
       h('p', { class: 'lede' }, 'A private baby log you can share between phones. Only people with your passphrase can read it.'),
+      installNudge('welcome'),
       h('div', { class: 'stack' },
         h('button', { class: 'btn primary', onclick: startNew }, 'Start new'),
         h('button', { class: 'btn', onclick: join }, 'Join with a passphrase'),

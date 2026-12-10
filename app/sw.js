@@ -32,6 +32,7 @@ const PRECACHE = [
   './js/ui/dom.js',
   './js/ui/home.js',
   './js/ui/icons.js',
+  './js/ui/install.js',
   './js/ui/settings.js',
   './js/ui/setup.js',
   './js/ui/sheets.js',

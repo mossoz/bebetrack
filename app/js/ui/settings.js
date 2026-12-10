@@ -1,6 +1,8 @@
-// Units, the passphrase (to set up another phone), feedback, and leaving this phone.
+// Units, the passphrase (to set up another phone), adding to the home screen,
+// feedback, and leaving this phone.
 import { h } from './dom.js';
 import { BUILD } from '../version.js';
+import { installNudge } from './install.js';
 
 const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSfmF6kDPjhSAamOknpsTA4qQyrLk7OxllKZQt8b8Q_nOykATg/viewform';
 
@@ -44,6 +46,7 @@ export function settingsSheet({ session, onUnitChange, close }) {
       phrase,
       reveal,
     ),
+    installNudge('settings'),
     h('div', { class: 'field-group' },
       h('span', { class: 'label' }, 'Feedback'),
       h('p', { class: 'muted' }, 'An idea, or something not working? It takes a minute.'),

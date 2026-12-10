@@ -5,7 +5,7 @@ A small, private baby log you can share between phones. Log breastfeeds (with a 
 ## Using it
 
 1. Open **https://mossoz.github.io/bebetrack/** on your phone.
-2. Add it to your home screen. On iPhone, tap Share → Add to Home Screen. On Android, open the menu → Install app.
+2. Add it to your home screen before setting up. On Android, tap **Add to home screen** on the first screen. On iPhone, tap Share → **Add to Home Screen** (the first screen shows how), then open Bebetrack from the home screen: on iPhone the home screen app doesn't share anything with Safari.
 3. On the first phone, tap **Start new**. You get five random words: that's your passphrase. Write it down somewhere safe.
 4. On every other phone that should see the log (a partner, a grandparent, a nanny), tap **Join** and type the same words. Settings → **Show passphrase** displays them on a phone that's already set up.
 
